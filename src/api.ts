@@ -3,6 +3,7 @@ import cors from 'cors'
 import morgan from 'morgan'
 import helmet from 'helmet'
 import rateLimit from 'express-rate-limit'
+import { timingSafeEqual } from 'crypto'
 
 export const app = express()
 
@@ -52,6 +53,9 @@ const sanitizeHeaders = (headers: express.Request['headers']) => {
     if (sanitized['x-api-key']) {
         sanitized['x-api-key'] = '[REDACTED]'
     }
+    if (sanitized['x-origin-auth']) {
+        sanitized['x-origin-auth'] = '[REDACTED]'
+    }
 
     return sanitized
 }
@@ -66,6 +70,25 @@ app.use(
         return `[${method}] ${sanitizeUrl(url)} => ${status} | ${contentLength} | ${responseTime} ms`
     })
 )
+
+// Origin lock: Cloudflare adds x-origin-auth via a Transform Rule, so requests hitting Railway
+// directly (bypassing the WAF) lack it. Off when ORIGIN_SECRET is unset (local dev / tests).
+const ORIGIN_SECRET = process.env.ORIGIN_SECRET
+if (ORIGIN_SECRET) {
+    const expected = Buffer.from(ORIGIN_SECRET)
+    app.use((req, res, next) => {
+        // Healthcheck stays open so Railway's internal probe still passes
+        if (req.path === '/') return next()
+        const received = Buffer.from(req.header('x-origin-auth') || '')
+        if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+            res.status(403).json({ error: 'Forbidden', message: 'Access denied' })
+            return
+        }
+        next()
+    })
+} else if (process.env.NODE_ENV === 'production') {
+    console.warn('ORIGIN_SECRET not set: requests bypassing Cloudflare are allowed')
+}
 
 app.use(express.json())
 
