@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import express from 'express'
 import rateLimit from 'express-rate-limit'
-import { getBybitBalances, getOkxBalances, getBinanceBalances, getBitgetBalances } from '../services/balances'
+import { getBybitBalances, getOkxBalances, getBinanceBalances, getBitgetBalances, getBitgetDailyInterest } from '../services/balances'
 import Cache from '../utils/cache.service'
 import { NumericBalanceMap } from '../types/api.types'
 
@@ -21,6 +21,8 @@ balancesRouter.use(balancesLimiter)
 // Cache with 15 minutes TTL (900 seconds)
 const balanceCache = new Cache(900)
 export const clearBalanceCache = () => balanceCache.flush()
+const interestCache = new Cache(60)
+const interestRequests = new Map<string, ReturnType<typeof getBitgetDailyInterest>>()
 
 // Hardcoded access key for this endpoint
 const ACCESS_KEY = process.env.ACCESS_KEY
@@ -127,6 +129,33 @@ const validateCoin = (req: express.Request, res: express.Response, next: express
     req.params.coin = sanitizedCoin
     next()
 }
+
+balancesRouter.get('/:key/bitget/interest/:date', validateKey, async (req, res) => {
+    const date = typeof req.params.date === 'string' ? req.params.date : ''
+    const start = Date.parse(`${date}T00:00:00+07:00`)
+    const now = Date.now()
+    const jakartaOffset = 7 * 60 * 60 * 1000
+    const dayLength = 24 * 60 * 60 * 1000
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(start) || start > now ||
+        new Date(start + jakartaOffset).toISOString().slice(0, 10) !== date) {
+        return res.status(400).json({ error: 'Invalid Date', message: 'Use a Jakarta date in YYYY-MM-DD format.' })
+    }
+
+    res.set('Cache-Control', 'private, no-store')
+    try {
+        let request = interestRequests.get(date)
+        if (!request) {
+            const end = Math.min(start + dayLength - 1, now)
+            request = interestCache.get(date, () => getBitgetDailyInterest(start, end))
+                .finally(() => interestRequests.delete(date))
+            interestRequests.set(date, request)
+        }
+        return res.status(200).json({ date, amounts: await request })
+    } catch {
+        console.error('Unable to fetch Bitget interest for %s', date)
+        return res.status(502).json({ error: 'Unable to fetch Bitget interest' })
+    }
+})
 
 /**
  * GET /balances/:key/:exchange/:coin
