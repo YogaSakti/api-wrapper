@@ -79,7 +79,7 @@ export const data_Bybit = async (): Promise<EarnAprItem[]> => {
 }
 
 interface BybitAirdropConfig {
-    coin: number
+    coin: number | string
     name: string
     referer: string
 }
@@ -93,18 +93,19 @@ const dataBybitAirdrop = async ({ coin, name, referer }: BybitAirdropConfig): Pr
 
         const start_at = Math.floor(startDate.getTime() / 1000)
         const end_at = Math.floor(endDate.getTime() / 1000)
+        // Match the RLUSD page's string-valued payload while keeping the USDe request format.
+        const body = typeof coin === 'string'
+            ? { start_at: String(start_at), end_at: String(end_at), coin }
+            : { start_at, end_at, coin }
 
         const response = await fetch('https://www.bybit.com/x-api/s1/byfi/airdrop/get-apr', {
             headers: {
                 ...BYBIT_HEADERS,
-                referer: referer,
+                origin: 'https://www.bybit.com',
+                referer,
                 traceparent: '00-f2c93bf876a5fce34d3d6cc5f153a583-c8e288e645f396a5-01'
             },
-            body: JSON.stringify({
-                start_at: start_at,
-                end_at: end_at,
-                coin: coin
-            }),
+            body: JSON.stringify(body),
             method: 'POST',
             ...(proxyAgent ? { agent: proxyAgent } : {})
         })
@@ -144,11 +145,11 @@ export const data_Bybit_USDe = () =>
         referer: 'https://www.bybit.com/en/earn/usde-page'
     })
 
-export const data_Bybit_USD1 = () =>
+export const data_Bybit_RLUSD = () =>
     dataBybitAirdrop({
-        coin: 920,
-        name: 'USD1',
-        referer: 'https://www.bybit.com/en/earn/usd1-page'
+        coin: '1056',
+        name: 'RLUSD',
+        referer: 'https://www.bybit.com/en/earn/RLUSD/'
     })
 
 /**

@@ -85,7 +85,7 @@ All routes are prefixed with `/api/v1`.
 - **GET /api/v1/earn/okx?amount=20000&coins=usdg,USDT,rlUSD**: Retrieves OKX APR data. `amount` is optional; USDG/RLUSD use 10% up to 10,000, then their VIP APY for the remainder. `coins` optionally selects and orders unique `USDT`, `USDC`, `USDG`, and `RLUSD` results case-insensitively.
 - **GET /api/v1/earn/bybit**: Fetches USDT/USDC APR data from Bybit.
 - **GET /api/v1/earn/bybit-usde**: Fetches Bybit USDe airdrop rates.
-- **GET /api/v1/earn/bybit-usd1**: Fetches Bybit USD1 airdrop rates.
+- **GET /api/v1/earn/bybit-rlusd**: Fetches Bybit RLUSD airdrop rates.
 - **GET /api/v1/earn/bybit-byusdt?tier=1**: Fetches Bybit BYUSDT airdrop rates. `tier` is optional; default behavior uses tier 1.
 - **GET /api/v1/earn/bybit-onchain**: Fetches Bybit on-chain earn rates.
 - **GET /api/v1/earn/binance**: Fetches Binance earn APR data.

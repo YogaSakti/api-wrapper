@@ -1,7 +1,7 @@
 import express from 'express'
 import CacheService from '../utils/cache.service'
 import { getSingleParam, isSafeAddress, parseChoiceFilter, parseIntegerInRange } from '../utils/validation'
-import { data_OKX, data_Bybit, data_Bybit_USDe, data_Bybit_USD1, data_Bybit_OnChain, data_Bybit_BYUSDT, data_Binance, data_Binance_All, data_Bitget, data_BitgetAuto, data_Kamino } from '../services/earn'
+import { data_OKX, data_Bybit, data_Bybit_USDe, data_Bybit_RLUSD, data_Bybit_OnChain, data_Bybit_BYUSDT, data_Binance, data_Binance_All, data_Bitget, data_BitgetAuto, data_Kamino } from '../services/earn'
 import { BitgetAmounts } from '../services/earn/bitget.service'
 
 const ttl = 60 * 0.5 // 0.5 minutes
@@ -131,10 +131,10 @@ router.get('/bybit-usde', async (_req, res) => {
 })
 
 /**
- * Bybit USD1 route - uncached (matches /bybit-usde)
+ * Bybit RLUSD route - uncached (matches /bybit-usde)
  */
-router.get('/bybit-usd1', async (_req, res) => {
-    const data = await data_Bybit_USD1()
+router.get('/bybit-rlusd', async (_req, res) => {
+    const data = await data_Bybit_RLUSD()
     res.status(200).json(data)
 })
 
