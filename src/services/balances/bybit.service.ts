@@ -32,6 +32,7 @@ const BYBIT_COIN = {
     USDT: 'USDT',
     USDC: 'USDC',
     USD1: 'USD1',
+    RLUSD: 'RLUSD',
     BYUSDT: 'BYUSDT'
 } as const
 
@@ -104,6 +105,7 @@ const buildBybitBalanceMap = ({ spotBalances, earnPositions, onChainBalances, un
     return {
         USDE: firstAmountByCoin(spotByCoin, BYBIT_COIN.USDE, 'walletBalance'),
         USD1: firstAmountByCoin(spotByCoin, BYBIT_COIN.USD1, 'walletBalance'),
+        RLUSD: firstAmountByCoin(spotByCoin, BYBIT_COIN.RLUSD, 'walletBalance'),
         USDT: firstAmountByCoin(earnByCoin, BYBIT_COIN.USDT, 'amount'),
         USDC: firstAmountByCoin(earnByCoin, BYBIT_COIN.USDC, 'amount'),
         'USDT-ONCHAIN': calculateOnChainAmount(onChainByCoin[BYBIT_COIN.USDT] || []),
